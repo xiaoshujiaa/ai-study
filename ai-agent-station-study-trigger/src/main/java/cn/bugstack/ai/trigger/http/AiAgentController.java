@@ -4,7 +4,7 @@ import cn.bugstack.ai.api.IAiAgentService;
 import cn.bugstack.ai.api.dto.AutoAgentRequestDTO;
 import cn.bugstack.ai.domain.agent.model.entity.ExecuteCommandEntity;
 import cn.bugstack.ai.domain.agent.service.IAgentDispatchService;
-import cn.bugstack.ai.domain.agent.service.execute.IExecuteStrategy;
+import cn.bugstack.ai.domain.agent.service.IExecuteStrategy;
 import com.alibaba.fastjson.JSON;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
