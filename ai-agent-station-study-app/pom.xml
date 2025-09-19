@@ -103,6 +103,11 @@
 
         <!-- spring ai v1.0.0 stop -->
 
+<!--        <dependency>-->
+<!--            <groupId>cn.bugstack.wrench</groupId>-->
+<!--            <artifactId>xfg-wrench-starter-task-job</artifactId>-->
+<!--        </dependency>-->
+
         <!-- 工程模块；启动依赖 trigger->domain, infrastructure-->
         <dependency>
             <groupId>cn.bugstack.ai</groupId>

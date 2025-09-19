@@ -44,14 +44,29 @@ spring:
   ai:
     openai:
       base-url: https://apis.itedus.cn
-      api-key: sk-orVCraJLsWahfXDr834529D3B3E94a0aB5629f3a2fFeBe99
+      api-key: sk-Pd9r8vPQVL8eWyJtF2E79277Ef874b8cAc2d2a038186Dc7b
     agent:
       auto-config:
-        enabled: true
-        client-ids: 2101,2102,2103
+        enabled: false
+        client-ids: 6101
+#        client-ids: 2101,2102,2103
 #        client-ids: 4101,4102,4103,4104
 #        client-ids: 3101,3102,3103,3104,4101,4102,4103,4104,5101,5102,5103,5104
 #        client-ids: 3101,3102,3103,3104,4101,4102,4103,4104
+
+# 小傅哥扳手通用组件配置
+xfg:
+  wrench:
+    # 任务调度配置
+    task:
+      job:
+        enabled: true
+        pool-size: 5
+        thread-name-prefix: "test-task-scheduler-"
+        wait-for-tasks-to-complete-on-shutdown: true
+        await-termination-seconds: 30
+        refresh-interval: 30000
+        clean-invalid-tasks-cron: "0 0/5 * * * ?"
 
 # 日志
 logging:
