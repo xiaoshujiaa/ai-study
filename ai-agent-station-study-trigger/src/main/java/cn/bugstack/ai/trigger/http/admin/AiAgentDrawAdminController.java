@@ -6,16 +6,21 @@ import cn.bugstack.ai.api.dto.AiAgentDrawConfigResponseDTO;
 import cn.bugstack.ai.api.response.Response;
 import cn.bugstack.ai.infrastructure.dao.*;
 import cn.bugstack.ai.infrastructure.dao.po.AiAgentDrawConfig;
+import cn.bugstack.ai.infrastructure.dao.po.AiAgentFlowConfig;
 import cn.bugstack.ai.infrastructure.dao.po.AiClientConfig;
 import cn.bugstack.ai.trigger.http.admin.util.DrawConfigParser;
 import cn.bugstack.ai.types.enums.ResponseCode;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -45,13 +50,20 @@ public class AiAgentDrawAdminController implements IAiAgentDrawAdminService {
     private IAiClientConfigDao aiClientConfigDao;
     @Resource
     private IAiAgentDao aiAgentDao;
+    @Resource
+    private IAiAgentFlowConfigDao aiAgentFlowConfigDao;
 
     @Override
     @PostMapping("/save-config")
+    @Transactional(rollbackFor = Exception.class)
     public Response<String> saveDrawConfig(@RequestBody AiAgentDrawConfigRequestDTO request) {
         try {
             log.info("保存流程图配置请求：{}", request);
-            
+
+            // 生成8位数字的唯一AgentId
+            String agentId = String.format("%08d", System.currentTimeMillis() % 100000000L);
+            request.setAgentId(agentId);
+
             // 参数校验
             if (!StringUtils.hasText(request.getConfigName())) {
                 return Response.<String>builder()
@@ -122,6 +134,27 @@ public class AiAgentDrawAdminController implements IAiAgentDrawAdminService {
                     // 这里不影响主流程，只记录错误日志
                 }
                 
+                // 解析JSON配置数据，提取client信息并保存agent-client关系
+                try {
+                    List<AiAgentFlowConfig> agentFlowConfigs = parseClientInfoFromJson(request.getConfigData(), agentId);
+                    if (!agentFlowConfigs.isEmpty()) {
+                        // 先删除该agentId相关的旧关系数据（如果是更新操作）
+                        if (existingConfig != null) {
+                            aiAgentFlowConfigDao.deleteByAgentId(agentId);
+                            log.info("删除agentId{}的旧流程配置数据", agentId);
+                        }
+                        
+                        // 批量插入新的agent-client关系数据
+                        for (AiAgentFlowConfig flowConfig : agentFlowConfigs) {
+                            aiAgentFlowConfigDao.insert(flowConfig);
+                        }
+                        log.info("成功保存{}条agent-client关系数据", agentFlowConfigs.size());
+                    }
+                } catch (Exception e) {
+                    log.error("解析和保存agent-client关系数据失败，agentId: {}", agentId, e);
+                    // 这里不影响主流程，只记录错误日志
+                }
+                
                 return Response.<String>builder()
                         .code(ResponseCode.SUCCESS.getCode())
                         .info(ResponseCode.SUCCESS.getInfo())
@@ -141,6 +174,118 @@ public class AiAgentDrawAdminController implements IAiAgentDrawAdminService {
                     .info("保存失败：" + e.getMessage())
                     .build();
         }
+    }
+
+    /**
+     * 解析JSON配置数据中的client信息
+     * @param configData JSON配置数据
+     * @param agentId 智能体ID
+     * @return agent-client关系配置列表
+     */
+    private List<AiAgentFlowConfig> parseClientInfoFromJson(String configData, String agentId) {
+        List<AiAgentFlowConfig> agentFlowConfigs = new ArrayList<>();
+        
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            JsonNode rootNode = objectMapper.readTree(configData);
+            JsonNode nodesArray = rootNode.get("nodes");
+            
+            if (nodesArray != null && nodesArray.isArray()) {
+                for (JsonNode node : nodesArray) {
+                    String nodeType = node.get("type").asText();
+                    
+                    // 只处理type为"client"的节点
+                    if ("client".equals(nodeType)) {
+                        JsonNode dataNode = node.get("data");
+                        if (dataNode != null) {
+                            JsonNode inputsValuesNode = dataNode.get("inputsValues");
+                            if (inputsValuesNode != null) {
+                                // 提取client信息
+                                String clientType = extractValueFromInputs(inputsValuesNode, "clientType");
+                                String clientId = extractValueFromInputs(inputsValuesNode, "clientId");
+                                String clientName = extractValueFromInputs(inputsValuesNode, "clientName");
+                                Integer sequence = extractIntegerValueFromInputs(inputsValuesNode, "sequence");
+                                String stepPrompt = extractValueFromInputs(inputsValuesNode, "stepPrompt");
+                                
+                                // 创建AiAgentFlowConfig对象
+                                AiAgentFlowConfig flowConfig = AiAgentFlowConfig.builder()
+                                        .agentId(agentId)
+                                        .clientId(clientId)
+                                        .clientName(clientName)
+                                        .clientType(clientType)
+                                        .sequence(sequence)
+                                        .stepPrompt(stepPrompt)
+                                        .createTime(LocalDateTime.now())
+                                        .build();
+                                
+                                agentFlowConfigs.add(flowConfig);
+                                log.info("解析到client信息: clientType={}, clientName={}, sequence={}", 
+                                        clientType, clientName, sequence);
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.error("解析JSON配置数据失败", e);
+            throw new RuntimeException("解析JSON配置数据失败", e);
+        }
+        
+        return agentFlowConfigs;
+    }
+    
+    /**
+     * 从inputsValues中提取字符串值
+     * @param inputsValuesNode inputsValues节点
+     * @param fieldName 字段名
+     * @return 字段值
+     */
+    private String extractValueFromInputs(JsonNode inputsValuesNode, String fieldName) {
+        JsonNode fieldNode = inputsValuesNode.get(fieldName);
+        if (fieldNode != null) {
+            // 处理数组格式：[{"key": "xxx", "value": "yyy"}]
+            if (fieldNode.isArray() && !fieldNode.isEmpty()) {
+                JsonNode firstItem = fieldNode.get(0);
+                if (firstItem != null) {
+                    JsonNode valueNode = firstItem.get("value");
+                    if (valueNode != null) {
+                        return valueNode.asText();
+                    }
+                }
+            }
+            // 处理直接字符串格式："fieldName": "value"
+            else if (fieldNode.isTextual()) {
+                return fieldNode.asText();
+            }
+        }
+        return null;
+    }
+    
+    /**
+     * 从inputsValues中提取整数值
+     * @param inputsValuesNode inputsValues节点
+     * @param fieldName 字段名
+     * @return 字段值
+     */
+    private Integer extractIntegerValueFromInputs(JsonNode inputsValuesNode, String fieldName) {
+        JsonNode fieldNode = inputsValuesNode.get(fieldName);
+        if (fieldNode != null) {
+            // 处理数组格式：[{"key": "xxx", "value": 123}]
+            if (fieldNode.isArray() && fieldNode.size() > 0) {
+                JsonNode firstItem = fieldNode.get(0);
+                if (firstItem != null) {
+                    JsonNode valueNode = firstItem.get("value");
+                    if (valueNode != null) {
+                        return valueNode.asInt();
+                    }
+                }
+            }
+            // 处理直接数值格式："fieldName": 123
+            else if (fieldNode.isNumber()) {
+                return fieldNode.asInt();
+            }
+        }
+        return null;
     }
 
     @Override
