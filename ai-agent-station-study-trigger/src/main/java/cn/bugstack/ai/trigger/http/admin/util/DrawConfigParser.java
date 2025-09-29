@@ -130,8 +130,16 @@ public class DrawConfigParser {
      * 提取客户端引用ID
      */
     private static void extractClientRefId(JsonNode inputsValues, NodeInfo nodeInfo) {
+        // 优先使用clientId字段（直接字符串值）
+        JsonNode clientId = inputsValues.get("clientId");
+        if (clientId != null && clientId.isTextual()) {
+            nodeInfo.setRefId(clientId.asText());
+            return;
+        }
+        
+        // 如果没有clientId，则使用clientName数组
         JsonNode clientName = inputsValues.get("clientName");
-        if (clientName != null && clientName.isArray() && clientName.size() > 0) {
+        if (clientName != null && clientName.isArray() && !clientName.isEmpty()) {
             JsonNode firstItem = clientName.get(0);
             if (firstItem.has("value")) {
                 nodeInfo.setRefId(firstItem.get("value").asText());
