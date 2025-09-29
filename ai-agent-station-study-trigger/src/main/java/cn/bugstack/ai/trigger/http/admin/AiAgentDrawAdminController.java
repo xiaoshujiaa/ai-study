@@ -40,14 +40,6 @@ public class AiAgentDrawAdminController implements IAiAgentDrawAdminService {
     @Resource
     private IAiAgentDrawConfigDao aiAgentDrawConfigDao;
     @Resource
-    private IAiAgentDrawEdgesDao aiAgentDrawEdgesDao;
-    @Resource
-    private IAiAgentDrawHistoryDao aiAgentDrawHistoryDao;
-    @Resource
-    private IAiAgentDrawNodesDao aiAgentDrawNodesDao;
-    @Resource
-    private IAiAgentDrawRelationsDao aiAgentDrawRelationsDao;
-    @Resource
     private IAiClientConfigDao aiClientConfigDao;
     @Resource
     private IAiAgentDao aiAgentDao;
