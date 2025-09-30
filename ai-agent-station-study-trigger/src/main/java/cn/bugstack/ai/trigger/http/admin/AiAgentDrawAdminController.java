@@ -132,9 +132,24 @@ public class AiAgentDrawAdminController implements IAiAgentDrawAdminService {
 
                         // 批量插入新的关系数据
                         for (AiClientConfig config : configRelations) {
-                            // 设置扩展参数，记录来源配置ID
-                            config.setExtParam("{\"configId\":\"" + configId + "\"}");
-                            aiClientConfigDao.insert(config);
+                            // 检查是否已经存在相同的记录
+                            List<AiClientConfig> existingConfigs = aiClientConfigDao.queryByConditions(
+                                config.getSourceType(), 
+                                config.getSourceId(), 
+                                config.getTargetType(), 
+                                config.getTargetId()
+                            );
+                            
+                            if (existingConfigs.isEmpty()) {
+                                // 设置扩展参数，记录来源配置ID
+                                config.setExtParam("{\"configId\":\"" + configId + "\"}");
+                                aiClientConfigDao.insert(config);
+                                log.debug("插入新的配置关系: sourceType={}, sourceId={}, targetType={}, targetId={}", 
+                                    config.getSourceType(), config.getSourceId(), config.getTargetType(), config.getTargetId());
+                            } else {
+                                log.debug("配置关系已存在，跳过插入: sourceType={}, sourceId={}, targetType={}, targetId={}", 
+                                    config.getSourceType(), config.getSourceId(), config.getTargetType(), config.getTargetId());
+                            }
                         }
                         log.info("成功保存{}条配置关系数据", configRelations.size());
                     }
