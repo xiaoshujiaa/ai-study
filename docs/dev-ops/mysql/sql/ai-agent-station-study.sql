@@ -247,9 +247,9 @@ DROP TABLE IF EXISTS `ai_client_config`;
 
 CREATE TABLE `ai_client_config` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `source_type` varchar(32) NOT NULL COMMENT '源类型（model、client）',
+  `source_type` varchar(32) NOT NULL COMMENT '源类型（model、client、tool_mcp、prompt、advisor）',
   `source_id` varchar(64) NOT NULL COMMENT '源ID（如 chatModelId、chatClientId 等）',
-  `target_type` varchar(32) NOT NULL COMMENT '目标类型（model、client）',
+  `target_type` varchar(32) NOT NULL COMMENT '目标类型（model、client、tool_mcp、prompt、advisor）',
   `target_id` varchar(64) NOT NULL COMMENT '目标ID（如 openAiApiId、chatModelId、systemPromptId、advisorId 等）',
   `ext_param` varchar(1024) DEFAULT NULL COMMENT '扩展参数（JSON格式）',
   `status` tinyint(1) DEFAULT '1' COMMENT '状态(0:禁用,1:启用)',
