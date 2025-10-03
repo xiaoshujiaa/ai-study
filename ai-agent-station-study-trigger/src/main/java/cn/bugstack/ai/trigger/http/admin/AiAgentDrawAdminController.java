@@ -219,7 +219,6 @@ public class AiAgentDrawAdminController implements IAiAgentDrawAdminService {
                     }
                 } catch (Exception e) {
                     log.error("解析和保存配置关系数据失败，configId: {}", configId, e);
-                    // 这里不影响主流程，只记录错误日志
                 }
 
                 // 解析JSON配置数据，提取client信息并保存agent-client关系
