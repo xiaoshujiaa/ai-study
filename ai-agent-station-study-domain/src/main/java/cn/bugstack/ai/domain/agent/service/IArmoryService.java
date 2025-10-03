@@ -1,0 +1,12 @@
+package cn.bugstack.ai.domain.agent.service;
+
+/**
+ * 装配接口
+ * @author xiaofuge bugstack.cn @小傅哥
+ * 2025/10/3 12:48
+ */
+public interface IArmoryService {
+
+    void acceptArmoryAgent(String agentId);
+
+}
