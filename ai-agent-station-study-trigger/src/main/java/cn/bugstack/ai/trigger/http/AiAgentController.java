@@ -74,8 +74,9 @@ public class AiAgentController implements IAiAgentService {
         }
     }
 
+    @RequestMapping(value = "armory_agent", method = RequestMethod.POST)
     @Override
-    public Response<Boolean> armoryAgent(ArmoryAgentRequestDTO request) {
+    public Response<Boolean> armoryAgent(@RequestBody ArmoryAgentRequestDTO request) {
         log.info("装配智能体请求开始，请求信息：{}", JSON.toJSONString(request));
 
         try {
