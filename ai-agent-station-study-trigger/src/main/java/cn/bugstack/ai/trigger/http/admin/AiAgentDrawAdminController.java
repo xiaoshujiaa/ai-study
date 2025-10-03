@@ -519,6 +519,7 @@ public class AiAgentDrawAdminController implements IAiAgentDrawAdminService {
 
     @Override
     @DeleteMapping("/delete-config/{configId}")
+    @Transactional(rollbackFor = Exception.class)
     public Response<String> deleteDrawConfig(@PathVariable String configId) {
         try {
             log.info("删除流程图配置请求，configId: {}", configId);
@@ -530,9 +531,33 @@ public class AiAgentDrawAdminController implements IAiAgentDrawAdminService {
                         .build();
             }
 
-            int result = aiAgentDrawConfigDao.deleteByConfigId(configId);
+            // 1. 先查询配置详情获取agentId
+            AiAgentDrawConfig drawConfig = aiAgentDrawConfigDao.queryByConfigId(configId);
+            if (drawConfig == null) {
+                return Response.<String>builder()
+                        .code(ResponseCode.UN_ERROR.getCode())
+                        .info("删除失败，配置不存在")
+                        .build();
+            }
 
-            if (result > 0) {
+            String agentId = drawConfig.getAgentId();
+            log.info("删除流程图配置，configId: {}, agentId: {}", configId, agentId);
+
+            // 2. 删除拖拉拽配置
+            int drawConfigResult = aiAgentDrawConfigDao.deleteByConfigId(configId);
+            log.info("删除拖拉拽配置结果: {}", drawConfigResult);
+
+            // 3. 删除智能体配置
+            if (StringUtils.hasText(agentId)) {
+                int agentResult = aiAgentDao.deleteByAgentId(agentId);
+                log.info("删除智能体配置结果: {}", agentResult);
+
+                // 4. 删除智能体流程配置
+                int flowConfigResult = aiAgentFlowConfigDao.deleteByAgentId(agentId);
+                log.info("删除智能体流程配置结果: {}", flowConfigResult);
+            }
+
+            if (drawConfigResult > 0) {
                 return Response.<String>builder()
                         .code(ResponseCode.SUCCESS.getCode())
                         .info(ResponseCode.SUCCESS.getInfo())
