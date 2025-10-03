@@ -3,6 +3,7 @@ package cn.bugstack.ai.trigger.http.admin;
 import cn.bugstack.ai.api.IAiAgentDrawAdminService;
 import cn.bugstack.ai.api.dto.AiAgentDrawConfigRequestDTO;
 import cn.bugstack.ai.api.dto.AiAgentDrawConfigResponseDTO;
+import cn.bugstack.ai.api.dto.AiAgentDrawConfigQueryRequestDTO;
 import cn.bugstack.ai.api.response.Response;
 import cn.bugstack.ai.infrastructure.dao.*;
 import cn.bugstack.ai.infrastructure.dao.po.AiAgent;
@@ -45,6 +46,69 @@ public class AiAgentDrawAdminController implements IAiAgentDrawAdminService {
     private IAiAgentDao aiAgentDao;
     @Resource
     private IAiAgentFlowConfigDao aiAgentFlowConfigDao;
+
+    @Override
+    @PostMapping("/query-list")
+    public Response<List<AiAgentDrawConfigResponseDTO>> queryDrawConfigList(@RequestBody AiAgentDrawConfigQueryRequestDTO request) {
+        try {
+            log.info("查询拖拉拽流程图配置列表请求：{}", request);
+
+            List<AiAgentDrawConfig> configs;
+
+            // 条件查询
+            if (StringUtils.hasText(request.getConfigId())) {
+                AiAgentDrawConfig cfg = aiAgentDrawConfigDao.queryByConfigId(request.getConfigId());
+                configs = cfg != null ? List.of(cfg) : List.of();
+            } else if (StringUtils.hasText(request.getConfigName())) {
+                configs = aiAgentDrawConfigDao.queryByConfigName(request.getConfigName());
+            } else if (StringUtils.hasText(request.getAgentId())) {
+                AiAgentDrawConfig cfg = aiAgentDrawConfigDao.queryByAgentId(request.getAgentId());
+                configs = cfg != null ? List.of(cfg) : List.of();
+            } else if (request.getStatus() != null) {
+                if (request.getStatus() == 1) {
+                    configs = aiAgentDrawConfigDao.queryEnabledConfigs();
+                } else {
+                    configs = aiAgentDrawConfigDao.queryAll();
+                }
+            } else {
+                configs = aiAgentDrawConfigDao.queryAll();
+            }
+
+            // 简单分页（内存分页）
+            if (request.getPageNum() != null && request.getPageSize() != null) {
+                int pageNum = Math.max(1, request.getPageNum());
+                int pageSize = Math.max(1, request.getPageSize());
+                int start = (pageNum - 1) * pageSize;
+                int end = Math.min(start + pageSize, configs.size());
+                if (start < configs.size()) {
+                    configs = configs.subList(start, end);
+                } else {
+                    configs = List.of();
+                }
+            }
+
+            // PO 转 DTO
+            List<AiAgentDrawConfigResponseDTO> responseDTOs = new ArrayList<>();
+            for (AiAgentDrawConfig config : configs) {
+                AiAgentDrawConfigResponseDTO dto = new AiAgentDrawConfigResponseDTO();
+                BeanUtils.copyProperties(config, dto);
+                responseDTOs.add(dto);
+            }
+
+            return Response.<List<AiAgentDrawConfigResponseDTO>>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info(ResponseCode.SUCCESS.getInfo())
+                    .data(responseDTOs)
+                    .build();
+        } catch (Exception e) {
+            log.error("查询拖拉拽流程图配置列表失败", e);
+            return Response.<List<AiAgentDrawConfigResponseDTO>>builder()
+                    .code(ResponseCode.UN_ERROR.getCode())
+                    .info(ResponseCode.UN_ERROR.getInfo())
+                    .data(null)
+                    .build();
+        }
+    }
 
     @Override
     @PostMapping("/save-config")
