@@ -44,7 +44,7 @@ spring:
   ai:
     openai:
       base-url: https://apis.itedus.cn
-      api-key: sk-Pd9r8vPQVL8eWyJtF2E79277Ef874b8cAc2d2a038186Dc7b
+      api-key: sk-Vb7vnKNtGFAsKGhz6765DfE3F1974908Bb6650D7169d5aD7
     agent:
       auto-config:
         enabled: false
