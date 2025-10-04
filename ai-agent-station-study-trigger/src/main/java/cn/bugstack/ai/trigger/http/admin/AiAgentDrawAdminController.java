@@ -479,7 +479,7 @@ public class AiAgentDrawAdminController implements IAiAgentDrawAdminService {
 
     @Override
     @GetMapping("/get-config/{configId}")
-    public Response<AiAgentDrawConfigResponseDTO> getDrawConfig(@PathVariable String configId) {
+    public Response<AiAgentDrawConfigResponseDTO> getDrawConfig(@PathVariable("configId") String configId) {
         try {
             log.info("获取流程图配置请求，configId: {}", configId);
 
@@ -520,7 +520,7 @@ public class AiAgentDrawAdminController implements IAiAgentDrawAdminService {
     @Override
     @DeleteMapping("/delete-config/{configId}")
     @Transactional(rollbackFor = Exception.class)
-    public Response<String> deleteDrawConfig(@PathVariable String configId) {
+    public Response<String> deleteDrawConfig(@PathVariable("configId") String configId) {
         try {
             log.info("删除流程图配置请求，configId: {}", configId);
 
