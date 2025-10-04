@@ -3,6 +3,7 @@ package cn.bugstack.ai.domain.agent.service.armory;
 import cn.bugstack.ai.domain.agent.adapter.repository.IAgentRepository;
 import cn.bugstack.ai.domain.agent.model.entity.ArmoryCommandEntity;
 import cn.bugstack.ai.domain.agent.model.valobj.AiAgentClientFlowConfigVO;
+import cn.bugstack.ai.domain.agent.model.valobj.AiAgentVO;
 import cn.bugstack.ai.domain.agent.model.valobj.enums.AiAgentEnumVO;
 import cn.bugstack.ai.domain.agent.service.IArmoryService;
 import cn.bugstack.ai.domain.agent.service.armory.node.factory.DefaultArmoryStrategyFactory;
@@ -50,6 +51,11 @@ public class ArmoryService implements IArmoryService {
         } catch (Exception e) {
             throw new RuntimeException("装配智能体失败", e);
         }
+    }
+
+    @Override
+    public List<AiAgentVO> queryAvailableAgents() {
+        return repository.queryAvailableAgents();
     }
 
 }

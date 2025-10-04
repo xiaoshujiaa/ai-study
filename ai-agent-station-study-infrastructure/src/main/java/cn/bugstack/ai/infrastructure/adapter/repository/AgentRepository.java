@@ -505,14 +505,14 @@ public class AgentRepository implements IAgentRepository {
         try {
             // 根据智能体ID查询流程配置列表
             List<AiAgentFlowConfig> flowConfigs = aiAgentFlowConfigDao.queryByAgentId(aiAgentId);
-            
+
             if (flowConfigs == null || flowConfigs.isEmpty()) {
                 return Map.of();
             }
-            
+
             // 转换为Map结构，key为clientId，value为AiAgentClientFlowConfigVO
             Map<String, AiAgentClientFlowConfigVO> result = new HashMap<>();
-            
+
             for (AiAgentFlowConfig flowConfig : flowConfigs) {
                 AiAgentClientFlowConfigVO configVO = AiAgentClientFlowConfigVO.builder()
                         .clientId(flowConfig.getClientId())
@@ -521,10 +521,10 @@ public class AgentRepository implements IAgentRepository {
                         .sequence(flowConfig.getSequence())
                         .stepPrompt(flowConfig.getStepPrompt())
                         .build();
-                
+
                 result.put(flowConfig.getClientType(), configVO);
             }
-            
+
             return result;
         } catch (NumberFormatException e) {
             log.error("Invalid aiAgentId format: {}", aiAgentId, e);
@@ -572,7 +572,7 @@ public class AgentRepository implements IAgentRepository {
     @Override
     public List<AiAgentTaskScheduleVO> queryAllValidTaskSchedule() {
         List<AiAgentTaskSchedule> aiAgentTaskSchedules = aiAgentTaskScheduleDao.queryAllValidTaskSchedule();
-        
+
         List<AiAgentTaskScheduleVO> result = new ArrayList<>();
         for (AiAgentTaskSchedule taskSchedule : aiAgentTaskSchedules) {
             AiAgentTaskScheduleVO taskScheduleVO = AiAgentTaskScheduleVO.builder()
@@ -584,7 +584,7 @@ public class AgentRepository implements IAgentRepository {
                     .build();
             result.add(taskScheduleVO);
         }
-        
+
         return result;
     }
 
@@ -600,6 +600,23 @@ public class AgentRepository implements IAgentRepository {
         aiRagOrder.setKnowledgeTag(aiRagOrderVO.getKnowledgeTag());
         aiRagOrder.setStatus(1);
         aiClientRagOrderDao.insert(aiRagOrder);
+    }
+
+    @Override
+    public List<AiAgentVO> queryAvailableAgents() {
+        List<AiAgent> aiAgents = aiAgentDao.queryEnabledAgents();
+        List<AiAgentVO> aiAgentVOS = new ArrayList<>();
+        for (AiAgent aiAgent : aiAgents) {
+            aiAgentVOS.add(AiAgentVO.builder()
+                        .agentId(aiAgent.getAgentId())
+                        .agentName(aiAgent.getAgentName())
+                        .description(aiAgent.getDescription())
+                        .channel(aiAgent.getChannel())
+                        .strategy(aiAgent.getStrategy())
+                        .status(aiAgent.getStatus())
+                        .build());
+        }
+        return aiAgentVOS;
     }
 
 }

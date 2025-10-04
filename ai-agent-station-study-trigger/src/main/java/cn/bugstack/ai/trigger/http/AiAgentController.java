@@ -1,10 +1,12 @@
 package cn.bugstack.ai.trigger.http;
 
 import cn.bugstack.ai.api.IAiAgentService;
+import cn.bugstack.ai.api.dto.AiAgentResponseDTO;
 import cn.bugstack.ai.api.dto.ArmoryAgentRequestDTO;
 import cn.bugstack.ai.api.dto.AutoAgentRequestDTO;
 import cn.bugstack.ai.api.response.Response;
 import cn.bugstack.ai.domain.agent.model.entity.ExecuteCommandEntity;
+import cn.bugstack.ai.domain.agent.model.valobj.AiAgentVO;
 import cn.bugstack.ai.domain.agent.service.IAgentDispatchService;
 import cn.bugstack.ai.domain.agent.service.IArmoryService;
 import cn.bugstack.ai.domain.agent.service.armory.node.factory.DefaultArmoryStrategyFactory;
@@ -18,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -110,6 +113,46 @@ public class AiAgentController implements IAiAgentService {
                     .code(ResponseCode.UN_ERROR.getCode())
                     .info("装配失败：" + e.getMessage())
                     .data(false)
+                    .build();
+        }
+    }
+
+    @RequestMapping(value = "query_available_agents", method = RequestMethod.GET)
+    @Override
+    public Response<List<AiAgentResponseDTO>> queryAvailableAgents() {
+        log.info("查询可用智能体列表请求开始");
+
+        try {
+            // 调用装配服务查询可用智能体
+            List<AiAgentVO> aiAgentVOList = armoryService.queryAvailableAgents();
+            
+            // 转换为响应DTO
+            List<AiAgentResponseDTO> responseList = new ArrayList<>();
+            for (AiAgentVO aiAgentVO : aiAgentVOList) {
+                AiAgentResponseDTO responseDTO = AiAgentResponseDTO.builder()
+                        .agentId(aiAgentVO.getAgentId())
+                        .agentName(aiAgentVO.getAgentName())
+                        .description(aiAgentVO.getDescription())
+                        .channel(aiAgentVO.getChannel())
+                        .strategy(aiAgentVO.getStrategy())
+                        .status(aiAgentVO.getStatus())
+                        .build();
+                responseList.add(responseDTO);
+            }
+            
+            log.info("查询可用智能体列表成功，共{}个智能体", responseList.size());
+            return Response.<List<AiAgentResponseDTO>>builder()
+                    .code(ResponseCode.SUCCESS.getCode())
+                    .info("查询成功")
+                    .data(responseList)
+                    .build();
+                    
+        } catch (Exception e) {
+            log.error("查询可用智能体列表失败，错误信息：{}", e.getMessage(), e);
+            return Response.<List<AiAgentResponseDTO>>builder()
+                    .code(ResponseCode.UN_ERROR.getCode())
+                    .info("查询失败：" + e.getMessage())
+                    .data(new ArrayList<>())
                     .build();
         }
     }
