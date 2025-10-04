@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 
 /**
  * 装配服务
+ *
  * @author xiaofuge bugstack.cn @小傅哥
  * 2025/10/3 12:50
  */
@@ -27,6 +28,16 @@ public class ArmoryService implements IArmoryService {
 
     @Resource
     private DefaultArmoryStrategyFactory defaultArmoryStrategyFactory;
+
+    @Override
+    public List<AiAgentVO> acceptArmoryAllAvailableAgents() {
+        List<AiAgentVO> aiAgentVOS = repository.queryAvailableAgents();
+        for (AiAgentVO aiAgentVO : aiAgentVOS) {
+            String agentId = aiAgentVO.getAgentId();
+            acceptArmoryAgent(agentId);
+        }
+        return aiAgentVOS;
+    }
 
     @Override
     public void acceptArmoryAgent(String agentId) {
