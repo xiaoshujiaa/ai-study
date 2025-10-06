@@ -5,7 +5,7 @@
 
 // API基础配置
 const API_CONFIG = {
-    baseUrl: 'http://localhost:8099/api/v1/agent',
+    baseUrl: 'http://115.190.107.206:8099/api/v1/agent',
     headers: {
         'Content-Type': 'application/json'
     }

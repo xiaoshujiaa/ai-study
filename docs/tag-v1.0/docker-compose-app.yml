@@ -10,7 +10,7 @@ services:
     ports:
       - '80:80'
     volumes:
-      - ./ai-agent-station-front/html:/usr/share/nginx/html
+      - ./nginx/html:/usr/share/nginx/html
     privileged: true
     networks:
       - my-network
@@ -38,8 +38,8 @@ services:
 
   # 进入后端命令 docker exec -it ai-agent-station-study-app /bin/bash
   ai-agent-station-study-app:
-#    image: fuzhengwei/ai-agent-station-study-app:1.0
-    image: registry.cn-hangzhou.aliyuncs.com/fuzhengwei/ai-agent-station-study-app:1.0
+#    image: fuzhengwei/ai-agent-station-study-app:1.1
+    image: registry.cn-hangzhou.aliyuncs.com/fuzhengwei/ai-agent-station-study-app:1.1
     container_name: ai-agent-station-study-app
     restart: on-failure
     ports:
