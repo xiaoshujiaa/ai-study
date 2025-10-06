@@ -33,6 +33,23 @@ public class AgentTest {
     private ApplicationContext applicationContext;
 
     @Test
+    public void test_aiClientApi() throws Exception {
+        StrategyHandler<ArmoryCommandEntity, DefaultArmoryStrategyFactory.DynamicContext, String> armoryStrategyHandler =
+                defaultArmoryStrategyFactory.armoryStrategyHandler();
+
+        String apply = armoryStrategyHandler.apply(
+                ArmoryCommandEntity.builder()
+                        .commandType(AiAgentEnumVO.AI_CLIENT_API.getCode())
+                        .commandIdList(Arrays.asList("1001"))
+                        .build(),
+                new DefaultArmoryStrategyFactory.DynamicContext());
+
+        OpenAiApi openAiApi = (OpenAiApi) applicationContext.getBean(AiAgentEnumVO.AI_CLIENT_API.getBeanName("1001"));
+
+        log.info("测试结果：{}", openAiApi);
+    }
+
+    @Test
     public void test_aiClientApiNode() throws Exception {
         StrategyHandler<ArmoryCommandEntity, DefaultArmoryStrategyFactory.DynamicContext, String> armoryStrategyHandler =
                 defaultArmoryStrategyFactory.armoryStrategyHandler();

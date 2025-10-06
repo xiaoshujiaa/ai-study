@@ -11,6 +11,7 @@ import cn.bugstack.wrench.design.framework.tree.StrategyHandler;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -67,6 +68,23 @@ public class ArmoryService implements IArmoryService {
     @Override
     public List<AiAgentVO> queryAvailableAgents() {
         return repository.queryAvailableAgents();
+    }
+
+    @Override
+    public void acceptArmoryAgentClientModelApi(String apiId) {
+        try {
+            StrategyHandler<ArmoryCommandEntity, DefaultArmoryStrategyFactory.DynamicContext, String> armoryStrategyHandler =
+                    defaultArmoryStrategyFactory.armoryStrategyHandler();
+
+            armoryStrategyHandler.apply(
+                    ArmoryCommandEntity.builder()
+                            .commandType(AiAgentEnumVO.AI_CLIENT_API.getCode())
+                            .commandIdList(Collections.singletonList(apiId))
+                            .build(),
+                    new DefaultArmoryStrategyFactory.DynamicContext());
+        } catch (Exception e) {
+            throw new RuntimeException("装配智能体失败", e);
+        }
     }
 
 }

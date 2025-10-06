@@ -17,4 +17,6 @@ public interface IArmoryService {
 
     List<AiAgentVO> queryAvailableAgents();
 
+    void acceptArmoryAgentClientModelApi(String apiId);
+
 }

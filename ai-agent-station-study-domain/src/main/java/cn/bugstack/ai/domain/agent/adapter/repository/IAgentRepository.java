@@ -49,4 +49,6 @@ public interface IAgentRepository {
      */
     List<AiAgentVO> queryAvailableAgents();
 
+    List<AiClientApiVO> queryAiClientApiVOListByApiIds(List<String> apiIdList);
+
 }
