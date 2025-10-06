@@ -8,6 +8,7 @@
     <script src="js/marked.min.js"></script>
     <script src="js/purify.min.js"></script>
     <script src="js/highlight.min.js"></script>
+    <script src="js/api-service.js"></script>
     <link rel="stylesheet" href="css/github.min.css">
     <link rel="stylesheet" href="css/css2.css">
     <script>
@@ -1094,24 +1095,9 @@
             maxStep: parseInt(selectedMaxStep)
         };
 
-        // 发送POST请求
-        fetch('http://localhost:8099/api/v1/agent/auto_agent', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'text/event-stream'
-            },
-            body: JSON.stringify(requestData)
-        })
+        // 使用ApiService发送请求
+        ApiService.sendAutoAgentRequest(requestData)
         .then(response => {
-            if (!response.ok) {
-                throw new Error('网络请求失败: ' + response.status);
-            }
-
-            // 处理流式响应
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder();
-
             // 清空当前步骤消息缓存
             currentStepMessages.clear();
 
@@ -1129,52 +1115,42 @@
 
             isConnected = true;
 
-            function readStream() {
-                reader.read().then(({ done, value }) => {
-                    if (done) {
-                        // Stream ended
-                        isConnected = false;
-                        sendBtn.disabled = false;
-                        document.getElementById('loading').style.display = 'none';
-                        // 添加完成标识
-                        addStageMessage('complete', null, '任务执行完成', null);
-                        return;
-                    }
-
-                    // Decode data chunk
-                    const chunk = decoder.decode(value, { stream: true });
-
-                    // Process server-sent event stream data
-                    const lines = chunk.split('\n');
-                    for (let line of lines) {
-                        if (line.startsWith('data: ')) {
-                            const data = line.substring(6).trim();
-                            if (data && data !== '[DONE]') {
-                                try {
-                                    // Try to parse JSON data
-                                    const jsonData = JSON.parse(data);
-                                    handleSSEMessage(jsonData);
-                                } catch (e) {
-                                    // If not JSON, treat as plain text
-                                    console.warn('无法解析JSON数据:', data);
-                                    addStageMessage('error', null, data, null);
-                                }
-                                // Scroll to bottom after adding content
-                                scrollToBottom();
-                            }
+            // 处理流式响应
+            ApiService.handleStreamResponse(
+                response,
+                // onData回调
+                (data) => {
+                    if (data && data !== '[DONE]') {
+                        try {
+                            // Try to parse JSON data
+                            const jsonData = JSON.parse(data);
+                            handleSSEMessage(jsonData);
+                        } catch (e) {
+                            // If not JSON, treat as plain text
+                            console.warn('无法解析JSON数据:', data);
+                            addStageMessage('error', null, data, null);
                         }
+                        // Scroll to bottom after adding content
+                        scrollToBottom();
                     }
-                    // Continue reading the stream
-                    readStream();
-                }).catch(error => {
+                },
+                // onComplete回调
+                () => {
+                    isConnected = false;
+                    sendBtn.disabled = false;
+                    document.getElementById('loading').style.display = 'none';
+                    // 添加完成标识
+                    addStageMessage('complete', null, '任务执行完成', null);
+                },
+                // onError回调
+                (error) => {
                     console.error('读取流数据错误:', error);
                     isConnected = false;
                     sendBtn.disabled = false;
                     document.getElementById('loading').style.display = 'none';
                     addStageMessage('error', null, '连接中断，请重试', null);
-                });
-            }
-            readStream();
+                }
+            );
         })
         .catch(error => {
             console.error('请求错误:', error);
@@ -1478,18 +1454,8 @@
             agentSelectorLoading.style.display = 'inline-block';
             agentSelector.disabled = true;
             
-            const response = await fetch('http://localhost:8099/api/v1/agent/query_available_agents', {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            });
-            
-            if (!response.ok) {
-                throw new Error('获取智能体列表失败: ' + response.status);
-            }
-            
-            const result = await response.json();
+            // 使用ApiService获取智能体列表
+            const result = await ApiService.queryAvailableAgents();
             
             if (result.code === '0000' && result.data) {
                 // 清空现有选项（保留默认选项）

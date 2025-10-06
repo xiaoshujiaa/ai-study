@@ -2,6 +2,7 @@ package cn.bugstack.ai.infrastructure.dao;
 
 import cn.bugstack.ai.infrastructure.dao.po.AiAgentFlowConfig;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -68,7 +69,7 @@ public interface IAiAgentFlowConfigDao {
      * @param clientId 客户端ID
      * @return 智能体-客户端关联配置对象
      */
-    AiAgentFlowConfig queryByAgentIdAndClientId(String agentId, String clientId);
+    AiAgentFlowConfig queryByAgentIdAndClientId(@Param("agentId") String agentId, @Param("clientId") String clientId);
 
     /**
      * 查询所有智能体-客户端关联配置

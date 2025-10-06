@@ -2,6 +2,7 @@ package cn.bugstack.ai.infrastructure.dao;
 
 import cn.bugstack.ai.infrastructure.dao.po.AiAgentDrawConfig;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -46,7 +47,7 @@ public interface IAiAgentDrawConfigDao {
      * @param configId 配置ID
      * @return 影响行数
      */
-    int deleteByConfigId(String configId);
+    int deleteByConfigId(@Param("configId") String configId);
 
     /**
      * 根据ID查询拖拉拽配置
@@ -60,14 +61,14 @@ public interface IAiAgentDrawConfigDao {
      * @param configId 配置ID
      * @return 拖拉拽配置对象
      */
-    AiAgentDrawConfig queryByConfigId(String configId);
+    AiAgentDrawConfig queryByConfigId(@Param("configId") String configId);
 
     /**
      * 根据智能体ID查询拖拉拽配置
      * @param agentId 智能体ID
      * @return 拖拉拽配置对象
      */
-    AiAgentDrawConfig queryByAgentId(String agentId);
+    AiAgentDrawConfig queryByAgentId(@Param("agentId") String agentId);
 
     /**
      * 查询启用状态的拖拉拽配置列表
@@ -80,7 +81,7 @@ public interface IAiAgentDrawConfigDao {
      * @param configName 配置名称
      * @return 拖拉拽配置列表
      */
-    List<AiAgentDrawConfig> queryByConfigName(String configName);
+    List<AiAgentDrawConfig> queryByConfigName(@Param("configName") String configName);
 
     /**
      * 查询所有拖拉拽配置
