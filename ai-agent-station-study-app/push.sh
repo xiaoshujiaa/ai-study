@@ -6,6 +6,8 @@
 set -e
 
 # Define variables for the registry and image
+# ALIYUN_USERNAME=xxx
+# ALIYUN_PASSWORD=xxxx
 ALIYUN_REGISTRY="registry.cn-hangzhou.aliyuncs.com"
 NAMESPACE="fuzhengwei"
 IMAGE_NAME="ai-agent-station-study-app"
