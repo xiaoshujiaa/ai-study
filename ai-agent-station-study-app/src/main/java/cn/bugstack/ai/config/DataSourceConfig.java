@@ -5,6 +5,7 @@ import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -19,44 +20,51 @@ public class DataSourceConfig {
 
     @Bean("mysqlDataSource")
     @Primary
-    public DataSource mysqlDataSource(@Value("${spring.datasource.mysql.driver-class-name}") String driverClassName,
-                                        @Value("${spring.datasource.mysql.url}") String url,
-                                        @Value("${spring.datasource.mysql.username}") String username,
-                                        @Value("${spring.datasource.mysql.password}") String password,
-                                        @Value("${spring.datasource.mysql.hikari.maximum-pool-size:10}") int maximumPoolSize,
-                                        @Value("${spring.datasource.mysql.hikari.minimum-idle:5}") int minimumIdle,
-                                        @Value("${spring.datasource.mysql.hikari.idle-timeout:30000}") long idleTimeout,
-                                        @Value("${spring.datasource.mysql.hikari.connection-timeout:30000}") long connectionTimeout,
-                                        @Value("${spring.datasource.mysql.hikari.max-lifetime:1800000}") long maxLifetime) {
-        // 连接池配置
+    // 【关键魔法】自动将 spring.datasource.mysql.hikari 下的所有配置绑定到这个返回的对象上！
+    @ConfigurationProperties(prefix = "spring.datasource.mysql.hikari")
+    public HikariDataSource mysqlDataSource(@Value("${spring.datasource.mysql.driver-class-name}") String driverClassName,
+                                            @Value("${spring.datasource.mysql.url}") String url,
+                                            @Value("${spring.datasource.mysql.username}") String username,
+                                            @Value("${spring.datasource.mysql.password}") String password) {
+        HikariDataSource dataSource = new HikariDataSource();
+        // 基础属性仍然需要手动设，因为它们不在 hikari 前缀下
+        dataSource.setDriverClassName(driverClassName);
+        dataSource.setJdbcUrl(url);
+        dataSource.setUsername(username);
+        dataSource.setPassword(password);
+
+        // ⚠️ 删除了所有手工 setMaximumPoolSize、setMaxLifetime、setPoolName 的代码！
+        // Spring Boot 会自动扫描 YAML 里的 hikari.* 配置并调用对应的 setter 方法。
+        return dataSource;
+    }
+
+    @Bean("pgVectorDataSource")
+    // 同理，自动绑定 PG 的 hikari 配置
+    @ConfigurationProperties(prefix = "spring.datasource.pgvector.hikari")
+    public HikariDataSource pgVectorDataSource(@Value("${spring.datasource.pgvector.driver-class-name}") String driverClassName,
+                                               @Value("${spring.datasource.pgvector.url}") String url,
+                                               @Value("${spring.datasource.pgvector.username}") String username,
+                                               @Value("${spring.datasource.pgvector.password}") String password) {
         HikariDataSource dataSource = new HikariDataSource();
         dataSource.setDriverClassName(driverClassName);
         dataSource.setJdbcUrl(url);
         dataSource.setUsername(username);
         dataSource.setPassword(password);
 
-        dataSource.setMaximumPoolSize(maximumPoolSize);
-        dataSource.setMinimumIdle(minimumIdle);
-        dataSource.setIdleTimeout(idleTimeout);
-        dataSource.setConnectionTimeout(connectionTimeout);
-        dataSource.setMaxLifetime(maxLifetime);
-        dataSource.setPoolName("MainHikariPool");
-
+        // 针对 PG 特殊的基础配置可以在这里保留（如果 YAML 里没有的话）
+        dataSource.setInitializationFailTimeout(1);
         return dataSource;
     }
+
+    // --- 下面的 Mybatis 和 JdbcTemplate 配置保持不变 ---
 
     @Bean("sqlSessionFactory")
     public SqlSessionFactoryBean sqlSessionFactory(@Qualifier("mysqlDataSource") DataSource mysqlDataSource) throws Exception {
         SqlSessionFactoryBean sqlSessionFactoryBean = new SqlSessionFactoryBean();
         sqlSessionFactoryBean.setDataSource(mysqlDataSource);
-
-        // 设置MyBatis配置文件位置
         PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
         sqlSessionFactoryBean.setConfigLocation(resolver.getResource("classpath:/mybatis/config/mybatis-config.xml"));
-
-        // 设置Mapper XML文件位置
         sqlSessionFactoryBean.setMapperLocations(resolver.getResources("classpath:/mybatis/mapper/*.xml"));
-
         return sqlSessionFactoryBean;
     }
 
@@ -65,38 +73,8 @@ public class DataSourceConfig {
         return new SqlSessionTemplate(Objects.requireNonNull(sqlSessionFactory.getObject()));
     }
 
-    @Bean("pgVectorDataSource")
-    public DataSource pgVectorDataSource(@Value("${spring.datasource.pgvector.driver-class-name}") String driverClassName,
-                                         @Value("${spring.datasource.pgvector.url}") String url,
-                                         @Value("${spring.datasource.pgvector.username}") String username,
-                                         @Value("${spring.datasource.pgvector.password}") String password,
-                                         @Value("${spring.datasource.pgvector.hikari.maximum-pool-size:5}") int maximumPoolSize,
-                                         @Value("${spring.datasource.pgvector.hikari.minimum-idle:2}") int minimumIdle,
-                                         @Value("${spring.datasource.pgvector.hikari.idle-timeout:30000}") long idleTimeout,
-                                         @Value("${spring.datasource.pgvector.hikari.connection-timeout:30000}") long connectionTimeout) {
-        // 连接池配置
-        HikariDataSource dataSource = new HikariDataSource();
-        dataSource.setDriverClassName(driverClassName);
-        dataSource.setJdbcUrl(url);
-        dataSource.setUsername(username);
-        dataSource.setPassword(password);
-
-        dataSource.setMaximumPoolSize(maximumPoolSize);
-        dataSource.setMinimumIdle(minimumIdle);
-        dataSource.setIdleTimeout(idleTimeout);
-        dataSource.setConnectionTimeout(connectionTimeout);
-
-        // 确保在启动时连接数据库
-        dataSource.setInitializationFailTimeout(1);  // 设置为1ms，如果连接失败则快速失败
-        dataSource.setConnectionTestQuery("SELECT 1"); // 简单的连接测试查询
-        dataSource.setAutoCommit(true);
-        dataSource.setPoolName("PgVectorHikariPool");
-        return dataSource;
-    }
-
     @Bean("pgVectorJdbcTemplate")
     public JdbcTemplate pgVectorJdbcTemplate(@Qualifier("pgVectorDataSource") DataSource dataSource) {
         return new JdbcTemplate(dataSource);
     }
-
 }
