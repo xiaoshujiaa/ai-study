@@ -18,7 +18,7 @@ spring:
     mysql:
       username:
       password:
-      url: jdbc:mysql://223.109.140.28:13306/ai-agent-station-study?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=true
+      url: jdbc:mysql:///ai-agent-station-study?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=true
       driver-class-name: com.mysql.cj.jdbc.Driver
       type: com.zaxxer.hikari.HikariDataSource
       hikari:
@@ -34,7 +34,7 @@ spring:
       driver-class-name: org.postgresql.Driver
       username:
       password:
-      url: jdbc:postgresql://223.109.140.28:15432/ai-rag-knowledge
+      url: jdbc:postgresql:///ai-rag-knowledge
       type: com.zaxxer.hikari.HikariDataSource
       hikari:
         maximum-pool-size: 5
